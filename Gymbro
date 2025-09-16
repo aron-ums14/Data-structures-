@@ -1,0 +1,143 @@
+//Gymbro: Exercise suggestions Management
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+#include <cmath>
+#include <limits>
+using namespace std;
+
+class Gymbro {
+private:
+    vector<string> exercises;
+    string goal;
+
+public:
+    void run() {
+        if (login()) {
+            cout << "Login successful!\n";
+            cout << "Enter your name: ";
+            string name;
+            cin.ignore();
+            getline(cin, name);
+
+            getUserDetails(name);
+            mainMenu(name);
+        } else {
+            cout << "Invalid login.\n";
+        }
+    }
+
+private:
+    bool login() {
+        bool loginSuccessful = false;
+        int attempts = 0, maxAttempts = 3;
+
+        while (!loginSuccessful && attempts < maxAttempts) {
+            cout << "Enter username: ";
+            string username, password;
+            cin >> username;
+            cout << "Enter password: ";
+            cin >> password;
+
+            ifstream file("resources/user.txt");
+            if (!file.is_open()) {
+                cout << "Error reading users file.\n";
+                return false;
+            }
+
+            string line;
+            while (getline(file, line)) {
+                size_t comma = line.find(',');
+                if (comma != string::npos) {
+                    string u = line.substr(0, comma);
+                    string p = line.substr(comma + 1);
+                    if (u == username && p == password) {
+                        loginSuccessful = true;
+                        break;
+                    }
+                }
+            }
+            file.close();
+
+            if (!loginSuccessful) {
+                attempts++;
+                if (attempts < maxAttempts)
+                    cout << "Invalid login. Please try again.\n";
+                else
+                    cout << "Too many failed attempts. Access denied.\n";
+            }
+        }
+        return loginSuccessful;
+    }
+
+    double getValidInput(const string& prompt, const string& errorMessage) {
+        double input = -1;
+        while (input <= 0) {
+            cout << prompt;
+            if (!(cin >> input) || input <= 0) {
+                cout << errorMessage << endl;
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                input = -1;
+            }
+        }
+        return input;
+    }
+
+    void getUserDetails(const string& name) {
+        double weight = getValidInput("Enter your weight in kg: ", "Invalid weight.");
+        double height = getValidInput("Enter your height in cm: ", "Invalid height.");
+
+        double bmi = calculateBMI(weight, height);
+        cout << "Your BMI: " << bmi << endl;
+        cout << getBMIFeedback(bmi) << endl;
+
+        bool validInput = false;
+        while (!validInput) {
+            cout << "Select your fitness goal (1-Weight Loss, 2-Muscle Gain, 3-Endurance): ";
+            cin >> goal;
+            if (goal == "1" || goal == "2" || goal == "3") validInput = true;
+            else cout << "Invalid choice. Enter 1, 2, or 3.\n";
+        }
+
+        recommendExercises(name, goal);
+        logTransaction(name, "Calculated BMI: " + to_string(bmi));
+    }
+
+    double calculateBMI(double weight, double height) {
+        return weight / pow(height / 100.0, 2);
+    }
+
+    string getBMIFeedback(double bmi) {
+        if (bmi < 18.5) return "You are underweight. Consider a nutrition plan.";
+        else if (bmi < 24.9) return "You have a healthy weight.";
+        else if (bmi < 29.9) return "You are overweight. Consider a weight reduction plan.";
+        else return "You are obese. Consult with a healthcare professional.";
+    }
+
+    void recommendExercises(const string& name, const string& goal) {
+        cout << "\nHi " << name << ", based on your goal, we recommend:\n";
+        if (goal == "1") {
+            exercises = {"Squat Jumps - 4 sets of 10-15 reps", "Lunges - 4 sets of 10-12 reps per leg",
+                         "Plank to Push-Up - 4 sets of 8-12 reps", "Kettlebell Swings - 4 sets of 12-15 reps",
+                         "Side Lunges - 4 sets of 10 reps (each leg)", "Shadow Boxing - 4 sets of 2 minutes"};
+        } else if (goal == "2") {
+            exercises = {"Weightlifting - 4 sets of 8-12 reps", "Compound exercises - 3 sets of 8-12 reps",
+                         "Squats - 4 sets of 8-12 reps", "Deadlifts - 4 sets of 6-8 reps",
+                         "Push-ups - 4 sets of 10-15 reps", "Dumbbell Rows - 4 sets of 10 reps"};
+        } else if (goal == "3") {
+            exercises = {"Jump Rope - 4 sets of 2 minutes", "Burpees - 4 sets of 15 reps",
+                         "Mountain Climbers - 4 sets of 20 reps", "Running or Jogging - 4 sets of 15 minutes",
+                         "Cycling - 4 sets of 30 minutes"};
+        }
+        displayExerciseList();
+    }
+
+    void mainMenu(const string& name) {
+        int choice;
+        do {
+            cout << "\nMain Menu:\n";
+            cout << "[1] Add an exercise\n";
+            cout << "[2] Display the ex
